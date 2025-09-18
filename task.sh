@@ -12,8 +12,20 @@ PLAYBOOK="site.yml"
 ansible-playbook "$PLAYBOOK" &
 ANSIBLE_PID=$!
 
-# Wait for the long job to create PID file
-echo "Waiting for long job to start..."
+# Function to clean up on Ctrl+C
+cleanup() {
+    echo "Caught SIGINT, killing ansible-playbook and tail..."
+    kill $ANSIBLE_PID 2>/dev/null || true
+    kill $TAIL_PID 2>/dev/null || true
+    if [ -f "$PIDFILE" ]; then
+        JOB_PID=$(cat "$PIDFILE")
+        kill $JOB_PID 2>/dev/null || true
+    fi
+    exit 1
+}
+trap cleanup SIGINT
+
+# Wait for PID file
 while [ ! -f "$PIDFILE" ]; do
     sleep 0.5
 done
