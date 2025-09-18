@@ -2,5 +2,7 @@
   become: no
   gather_facts: no
   tasks:
-    - name: Run job with raw
-      ansible.builtin.raw: ./long_job.sh
+    - name: Start long-running job asynchronously
+      ansible.builtin.shell: ./long_job.sh > /tmp/long_job.log 2>&1 &
+      async: 0
+      poll: 0
