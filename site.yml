@@ -1,8 +1,16 @@
+---
 - hosts: localhost
-  become: no
-  gather_facts: no
+  gather_facts: false
   tasks:
-    - name: Start long-running job asynchronously
-      ansible.builtin.shell: ./long_job.sh > /tmp/long_job.log 2>&1 &
-      async: 0
-      poll: 0
+    - name: Task A (quick task)
+      ansible.builtin.debug:
+        msg: "Task A is done."
+
+    - name: Long-running task B
+      ansible.builtin.shell: ./long_job.sh
+      async: 3600        # max 1 hour
+      poll: 10           # check status every 10 seconds
+
+    - name: Task C (quick task)
+      ansible.builtin.debug:
+        msg: "Task C is done."

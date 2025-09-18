@@ -8,28 +8,28 @@ PLAYBOOK="site.yml"
 # Clear old log
 : > "$LOGFILE"
 
-# Start ansible-playbook (launches the job asynchronously)
-ansible-playbook "$PLAYBOOK"
+# Start ansible-playbook in background
+ansible-playbook "$PLAYBOOK" &
+ANSIBLE_PID=$!
 
-# Wait for PID file to appear
+# Wait for the long job to create PID file
 echo "Waiting for long job to start..."
 while [ ! -f "$PIDFILE" ]; do
     sleep 0.5
 done
 
-# Read the PID
 JOB_PID=$(cat "$PIDFILE")
 echo "Long job started with PID $JOB_PID"
 
-# Tail the log in the background
+# Tail the logfile in the background
 tail -n +1 -f "$LOGFILE" &
 TAIL_PID=$!
 
-# Wait for the job itself to finish
-while kill -0 "$JOB_PID" 2>/dev/null; do
+# Wait for either the long job or ansible-playbook to finish
+while kill -0 "$JOB_PID" 2>/dev/null || kill -0 "$ANSIBLE_PID" 2>/dev/null; do
     sleep 0.5
 done
 
 # Stop tailing
-kill $TAIL_PID
-echo "Long job finished."
+kill $TAIL_PID 2>/dev/null || true
+echo "Long job finished. Wrapper exiting."
