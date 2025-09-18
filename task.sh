@@ -2,6 +2,7 @@
 set -euo pipefail
 
 LOGFILE="/tmp/long_job.log"
+PIDFILE="/tmp/long_job.pid"
 PLAYBOOK="site.yml"
 
 # Clear old log
@@ -10,14 +11,23 @@ PLAYBOOK="site.yml"
 # Start ansible-playbook (launches the job asynchronously)
 ansible-playbook "$PLAYBOOK"
 
-# Wait for the job to exist and tail its log
-echo "Tailing log: $LOGFILE"
+# Wait for PID file to appear
+echo "Waiting for long job to start..."
+while [ ! -f "$PIDFILE" ]; do
+    sleep 0.5
+done
+
+# Read the PID
+JOB_PID=$(cat "$PIDFILE")
+echo "Long job started with PID $JOB_PID"
+
+# Tail the log in the background
 tail -n +1 -f "$LOGFILE" &
 TAIL_PID=$!
 
-# Wait until the long job finishes
-while pgrep -f "long_job.sh" >/dev/null; do
-    sleep 1
+# Wait for the job itself to finish
+while kill -0 "$JOB_PID" 2>/dev/null; do
+    sleep 0.5
 done
 
 # Stop tailing
